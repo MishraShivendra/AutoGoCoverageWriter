@@ -1,0 +1,35 @@
+name: Daily Go Coverage Audit
+on:
+  schedule:
+    - cron: '0 0 * * *' 
+  workflow_dispatch: 
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      - name: Run Tests and Generate Coverage
+        run: |
+          go test -v -coverprofile=coverage.out ./...
+          go tool cover -html=coverage.out -o coverage.html
+
+      - name: Identify Low Coverage Functions
+        run: |
+          echo "### Functions with < 90% Coverage" > low_coverage.md
+          go tool cover -func=coverage.out | awk '$3 < 90.0 {print $0}' >> low_coverage.md
+          
+      - name: Upload Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            coverage.html
+            low_coverage.md

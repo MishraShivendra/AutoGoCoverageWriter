@@ -1,0 +1,32 @@
+name: Trigger Repo Forker
+on:
+  workflow_dispatch:
+    inputs:
+      repo_list:
+        description: 'JSON list of repos (e.g. ["user/repo1", "user/repo2"])'
+        required: true
+        default: '["vmware-tanzu/secrets-manager"]'
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-go@v5 # Wait, use python here
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install PyGithub
+
+      - name: Run Forking Script
+        env:
+          MY_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOS_TO_FORK: ${{ github.event.inputs.repo_list }}
+          YAML_FILE_PATH: "yaml/daily_audit.yml"
+          SLEEP_INTERVAL: 10
+        run: python scripts/repo_adder.py
